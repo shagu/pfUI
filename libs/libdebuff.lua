@@ -17,7 +17,7 @@ if pfUI.client > 11200 then return end
 if pfUI.api.libdebuff then return end
 
 -- fix a typo (missing $) in ruRU capture index
-if GetLocale() == "ruRU" then
+if GetLocale() == "ruRU" or "zhCN" then
   SPELLREFLECTSELFOTHER = gsub(SPELLREFLECTSELFOTHER, "%%2s", "%%2%$s")
 end
 
