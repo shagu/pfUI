@@ -2843,6 +2843,7 @@ pfUI_locale["zhCN"]["icons"] = {
   ["凶猛灵感"] = "Ability_Hunter_FerociousInspiration",
   ["凶暴"] = "INV_Misc_MonsterClaw_04",
   ["神像"] = "INV_Misc_Horn_01",
+  ["Find Fish"] = "INV_Misc_Fish_02",
   ["寻找草药"] = "INV_Misc_Flower_02",
   ["寻找矿物"] = "Spell_Nature_Earthquake",
   ["寻找财宝"] = "Racial_Dwarf_FindTreasure",
