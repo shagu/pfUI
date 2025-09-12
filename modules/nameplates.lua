@@ -154,6 +154,21 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
     return name
   end
 
+  -- read an NPC subname (title) from the unit tooltip (line 2/3)
+  local function GetNPCSubName(unitstr)
+    if not unitstr or UnitIsPlayer(unitstr) then return nil end
+    if not pfUI.api or not pfUI.api.libtipscan then return nil end
+
+    local scanner = pfUI.api.libtipscan:GetScanner("nameplate")
+    scanner:SetUnit(unitstr)
+
+    local l2 = scanner:Line(2)
+    if l2 and not string.find(l2, "Level") then return l2 end
+    local l3 = scanner:Line(3)
+    if l3 and not string.find(l3, "Level") then return l3 end
+    return nil
+  end
+
 
   local function GetUnitType(red, green, blue)
     if red > .9 and green < .2 and blue < .2 then
@@ -641,6 +656,18 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
     -- remove unitstr on unit name mismatch
     if unitstr and UnitName(unitstr) ~= name then unitstr = nil end
 
+    -- resolve player guild vs NPC title to display
+    local npcTitle
+    if unitstr and not player and C.nameplates.shownpctitle == "1" then
+      npcTitle = GetNPCSubName(unitstr)
+    end
+    local displayGuild, isNPCDisplay
+    if C.nameplates.showguildname == "1" and guild then
+      displayGuild, isNPCDisplay = guild, nil
+    elseif C.nameplates.shownpctitle == "1" and npcTitle and npcTitle ~= "" then
+      displayGuild, isNPCDisplay = "<" .. npcTitle .. ">", true
+    end
+
     -- use mobhealth values if addon is running
     if (MobHealth3 or MobHealthFrame) and target and name == UnitName('target') and MobHealth_GetTargetCurHP() then
       hp = MobHealth_GetTargetCurHP() > 0 and MobHealth_GetTargetCurHP() or hp
@@ -694,13 +721,19 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
     elseif HidePlate(unittype, name, (hpmax-hp == hpmin), target) then
       plate.level:SetPoint("RIGHT", plate.name, "LEFT", -3, 0)
       plate.name:SetParent(plate)
-      plate.guild:SetPoint("BOTTOM", plate.name, "BOTTOM", -2, -(font_size + 2))
+      local guild_font_size = isNPCDisplay
+        and (tonumber(C.nameplates.npctitle_font_size) or font_size)
+        or (tonumber(C.nameplates.guild_font_size) or font_size)
+      plate.guild:SetPoint("BOTTOM", plate.name, "BOTTOM", -2, -(guild_font_size + 2))
 
       plate.level:Show()
       plate.name:Show()
       plate.health:Hide()
-      if guild and C.nameplates.showguildname == "1" then
-        plate.glow:SetPoint("CENTER", plate.name, "CENTER", 0, -(font_size / 2) - 2)
+      if displayGuild then
+        local guild_font_size = isNPCDisplay
+          and (tonumber(C.nameplates.npctitle_font_size) or font_size)
+          or (tonumber(C.nameplates.guild_font_size) or font_size)
+        plate.glow:SetPoint("CENTER", plate.name, "CENTER", 0, -(guild_font_size / 2) - 2)
       else
         plate.glow:SetPoint("CENTER", plate.name, "CENTER", 0, 0)
       end
@@ -708,7 +741,10 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
     else
       plate.level:SetPoint("RIGHT", plate.health, "LEFT", -5, 0)
       plate.name:SetParent(plate.health)
-      plate.guild:SetPoint("BOTTOM", plate.health, "BOTTOM", 0, -(font_size + 4))
+      local guild_font_size = isNPCDisplay
+        and (tonumber(C.nameplates.npctitle_font_size) or font_size)
+        or (tonumber(C.nameplates.guild_font_size) or font_size)
+      plate.guild:SetPoint("BOTTOM", plate.health, "BOTTOM", 0, -(guild_font_size + 4))
 
       plate.level:Show()
       plate.name:Show()
@@ -720,16 +756,35 @@ pfUI:RegisterModule("nameplates", "vanilla:tbc", function ()
     plate.name:SetText(GetNameString(name))
     plate.level:SetText(string.format("%s%s", level, (elitestrings[elite] or "")))
 
-    if guild and C.nameplates.showguildname == "1" then
-      plate.guild:SetText(guild)
-      if guild == GetGuildInfo("player") then
-        plate.guild:SetTextColor(0, 0.9, 0, 1)
+    do
+      if displayGuild then
+        local font_path = (C.nameplates.use_unitfonts == "1" and pfUI.font_unit or pfUI.font_default)
+        if isNPCDisplay then
+          local size = tonumber(C.nameplates.npctitle_font_size) or font_size
+          local style = C.nameplates.npctitle_font_style ~= "" and C.nameplates.npctitle_font_style or C.nameplates.name.fontstyle
+          plate.guild:SetFont(font_path, size, style)
+          local nr, ng, nb, na = GetStringColor(C.nameplates.npctitle_color)
+          plate.guild:SetTextColor(nr, ng, nb, na)
+        else
+          local size = tonumber(C.nameplates.guild_font_size) or font_size
+          local style = C.nameplates.guild_font_style ~= "" and C.nameplates.guild_font_style or C.nameplates.name.fontstyle
+          plate.guild:SetFont(font_path, size, style)
+          if C.nameplates.guild_font_color and C.nameplates.guild_font_color ~= "" then
+            local gr, gg, gb, ga = GetStringColor(C.nameplates.guild_font_color)
+            plate.guild:SetTextColor(gr, gg, gb, ga)
+          else
+            if displayGuild == GetGuildInfo("player") then
+              plate.guild:SetTextColor(0, 0.9, 0, 1)
+            else
+              plate.guild:SetTextColor(0.8, 0.8, 0.8, 1)
+            end
+          end
+        end
+        plate.guild:SetText(displayGuild)
+        plate.guild:Show()
       else
-        plate.guild:SetTextColor(0.8, 0.8, 0.8, 1)
+        plate.guild:Hide()
       end
-      plate.guild:Show()
-    else
-      plate.guild:Hide()
     end
 
     plate.health:SetMinMaxValues(hpmin, hpmax)
