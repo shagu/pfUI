@@ -771,7 +771,16 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("nameplates", nil,           "critters",         "1")
   pfUI:UpdateConfig("nameplates", nil,           "totems",           "1")
   pfUI:UpdateConfig("nameplates", nil,           "totemicons",       "0")
+
   pfUI:UpdateConfig("nameplates", nil,           "showguildname",    "0")
+  pfUI:UpdateConfig("nameplates", nil,           "guild_font_size",  "8")
+  pfUI:UpdateConfig("nameplates", nil,           "guild_font_style", "OUTLINE")
+  pfUI:UpdateConfig("nameplates", nil,           "guild_font_color", "0.8,0.8,0.8,1")
+
+  pfUI:UpdateConfig("nameplates", nil,           "shownpctitle",     "0")
+  pfUI:UpdateConfig("nameplates", nil,           "npctitle_font_size","8")
+  pfUI:UpdateConfig("nameplates", nil,           "npctitle_font_style","OUTLINE")
+  pfUI:UpdateConfig("nameplates", nil,           "npctitle_color",   "0.8,0.8,0.8,1")
 
   pfUI:UpdateConfig("nameplates", nil,           "outcombatstate",   "1")
   pfUI:UpdateConfig("nameplates", nil,           "barcombatstate",   "1")
