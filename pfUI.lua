@@ -210,7 +210,7 @@ function pfUI:UpdateFonts()
   InvoiceTextFontNormal:SetFont(default, 12)
   InvoiceTextFontSmall:SetFont(default, 12)
   CombatTextFont:SetFont(combat, 25)
-  ChatFontNormal:SetFont(default, 13, pfUI_config.chat.text.outline == "1" and "OUTLINE")
+  ChatFontNormal:SetFont(pfUI_config.chat.text.font, 13, pfUI_config.chat.text.outline == "1" and "OUTLINE")
 
   if TextStatusBarTextSmall then -- does not exist in koKR
     TextStatusBarTextSmall:SetFont(default, 12, "NORMAL")

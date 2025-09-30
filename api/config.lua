@@ -697,6 +697,7 @@ function pfUI:LoadConfig()
   pfUI:UpdateConfig("tooltip",     nil,          "font_tooltip",     "Interface\\AddOns\\pfUI\\fonts\\Myriad-Pro.ttf")
   pfUI:UpdateConfig("tooltip",     nil,          "font_tooltip_size", "12")
 
+  pfUI:UpdateConfig("chat",       "text",        "font",             "Interface\\AddOns\\pfUI\\fonts\\Myriad-Pro.ttf")
   pfUI:UpdateConfig("chat",       "text",        "input_width",      "0")
   pfUI:UpdateConfig("chat",       "text",        "input_height",     "0")
   pfUI:UpdateConfig("chat",       "text",        "outline",          "1")
@@ -1293,6 +1294,10 @@ function pfUI:MigrateConfig()
     end
   end
 
+  -- migrate chat font to separate setting
+  if checkversion(5, 5, 4) then
+    pfUI_config.chat.text.font = pfUI_config.global.font_default
+  end
 
   pfUI_config.version = pfUI.version.string
 end
