@@ -838,7 +838,8 @@ pfUI:RegisterModule("gui", "vanilla:tbc", function ()
         "Interface\\AddOns\\pfUI\\fonts\\Hooge.ttf:Hooge",
         "Interface\\AddOns\\pfUI\\fonts\\Myriad-Pro.ttf:Myriad-Pro",
         "Interface\\AddOns\\pfUI\\fonts\\PT-Sans-Narrow-Bold.ttf:PT-Sans-Narrow-Bold",
-        "Interface\\AddOns\\pfUI\\fonts\\PT-Sans-Narrow-Regular.ttf:PT-Sans-Narrow-Regular"
+        "Interface\\AddOns\\pfUI\\fonts\\PT-Sans-Narrow-Regular.ttf:PT-Sans-Narrow-Regular",
+        "Interface\\AddOns\\pfUI\\fonts\\ARIALN-CN.ttf:ARIALN-CN"
       },
       ["border"] = {
         "-1:" .. T["Default"],
@@ -2248,6 +2249,7 @@ pfUI:RegisterModule("gui", "vanilla:tbc", function ()
     end)
 
     CreateGUIEntry(T["Chat"], nil, function()
+      CreateConfig(nil, T["Chat Text Font"], C.chat.text, "font", "dropdown", pfUI.gui.dropdowns.fonts)
       CreateConfig(nil, T["Enable \"Loot & Spam\" Chat Window"], C.chat.right, "enable", "checkbox")
       CreateConfig(nil, T["Inputbox Width"], C.chat.text, "input_width")
       CreateConfig(nil, T["Inputbox Height"], C.chat.text, "input_height")
