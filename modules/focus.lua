@@ -77,7 +77,7 @@ function SlashCmdList.PFCASTFOCUS(msg)
     end
   end
 
-  local func = loadstring(msg or "")
+  local func = type(msg) == "function" and msg or loadstring(msg or "")
   if func then
     func()
   else

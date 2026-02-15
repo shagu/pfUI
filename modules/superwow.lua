@@ -194,6 +194,23 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
       return guid
     end
 
+    -- optimize the builtin /castfocus and /pfcastfocus slash commands
+    local legacyfocuscast = SlashCmdList.PFFOCUSCAST
+    function SlashCmdList.PFCASTFOCUS(msg)
+        local func = type(msg) == "function" and msg or loadstring(msg or "") -- we must check this first
+        if func then -- if the message is a function we cant cast by guid and have to fallback to the legacy method which does support func-scriptlets
+            legacyfocuscast(msg)
+            return
+        end
+
+        if not pfUI.uf.focus.label then -- the superwow approach requires just the unit-label   it doesnt care about the focus.id
+            UIErrorsFrame:AddMessage(SPELL_FAILED_BAD_TARGETS, 1, 0, 0)
+            return
+        end
+
+        CastSpellByName(msg, pfUI.uf.focus.label) -- superwow supports casting by unit-guid directly thus sidestepping target-swapping altogether
+    end
+      
     -- extend the builtin /focus slash command
     local legacyfocus = SlashCmdList.PFFOCUS
     function SlashCmdList.PFFOCUS(msg)
