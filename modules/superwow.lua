@@ -36,7 +36,7 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
     QueueFunction(function()
       local pfCombatText_AddMessage = _G.CombatText_AddMessage
       _G.CombatText_AddMessage = function(message, a, b, c, d, e, f)
-        local match, _, hex = string.find(message, ".+ %[(0x.+)%]")
+        local _, _, hex = string.find(message, ".+ %[(0x.+)%]")
         if hex and UnitName(hex) then
           message = string.gsub(message, hex, UnitName(hex))
         end
@@ -49,7 +49,7 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
   -- Add native mouseover support
   if SUPERWOW_VERSION and pfUI.uf and pfUI.uf.mouseover then
     _G.SlashCmdList.PFCAST = function(msg)
-      local func = loadstring(msg or "")
+      local func = pfUI.api.TryMemoizedFuncLoadstringForSpellCasts(msg)
       local unit = "mouseover"
 
       if not UnitExists(unit) then
@@ -90,7 +90,7 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
     local config = pfUI.uf.player.config
     local mana = config.defcolor == "0" and config.manacolor or pfUI_config.unitframes.manacolor
     local r, g, b, a = pfUI.api.strsplit(",", mana)
-    local rawborder, default_border = GetBorderSize("unitframes")
+    local _, default_border = GetBorderSize("unitframes")
     local _, class = UnitClass("player")
     local width = config.pwidth ~= "-1" and config.pwidth or config.width
 
@@ -194,6 +194,34 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
       return guid
     end
 
+    -- optimize the builtin /castfocus and /pfcastfocus slash commands when possible by using superwow
+    -- to cast directly to the focus-target-unit-guid thus skipping the need for complex target-swapping
+    local legacy_cast_focus = SlashCmdList.PFCASTFOCUS
+    function SlashCmdList.PFCASTFOCUS(msg)
+      local func = pfUI.api.TryMemoizedFuncLoadstringForSpellCasts(msg) --10 caution
+      if func then --10 caution
+        legacy_cast_focus(func)
+        return
+      end
+
+      if not pfUI.uf.focus.label then --50
+        UIErrorsFrame:AddMessage(SPELL_FAILED_BAD_TARGETS, 1, 0, 0)
+        return
+      end
+
+      CastSpellByName(msg, pfUI.uf.focus.label) --90
+
+      --10  if the spellcast is in fact raw lua-function we cant cast by guid    we have to fallback
+      --    to the legacy method which does support func-scriptlets
+      --
+      --50  the superwow-approach requires just the unit-guid-label   it doesnt care about the focus.id
+      --    which is typically dud anyway
+      --
+      --90  by using superwow to cast directly to a unit-guid we completely sidestep the complex mechanics
+      --    of target-swapping altogether which is the entire point here for vastly improved ui-performance
+      --    when spamming spells
+    end
+
     -- extend the builtin /focus slash command
     local legacyfocus = SlashCmdList.PFFOCUS
     function SlashCmdList.PFFOCUS(msg)
@@ -229,7 +257,7 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
   superdebuff:RegisterEvent("UNIT_CASTEVENT")
   superdebuff:SetScript("OnEvent", function()
     -- variable assignments
-    local caster, target, event, spell, duration = arg1, arg2, arg3, arg4
+    local caster, target, event, spell = arg1, arg2, arg3
 
     -- skip other caster and empty target events
     local _, guid = UnitExists("player")
@@ -242,7 +270,7 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
     local unitlevel = UnitLevel(target)
     local effect, rank = SpellInfo(spell)
     local duration = libdebuff:GetDuration(effect, rank)
-    local caster = "player"
+    caster = "player"
 
     -- add effect to current debuff data
     libdebuff:AddEffect(unit, unitlevel, effect, duration, caster)
@@ -278,11 +306,11 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
     if arg3 == "START" or arg3 == "CAST" or arg3 == "CHANNEL" then
       -- human readable argument list
       local guid = arg1
-      local target = arg2
+      -- local target = arg2
       local event_type = arg3
       local spell_id = arg4
       local timer = arg5
-      local start = GetTime()
+      -- local start = GetTime()
 
       -- get spell info from spell id
       local spell, icon, _
