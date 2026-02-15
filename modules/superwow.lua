@@ -194,21 +194,32 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
       return guid
     end
 
-    -- optimize the builtin /castfocus and /pfcastfocus slash commands
-    local legacyfocuscast = SlashCmdList.PFFOCUSCAST
+    -- optimize the builtin /castfocus and /pfcastfocus slash commands when possible by using superwow
+    -- to cast directly to the focus-target-unit-guid thus skipping the need for complex target-swapping
+    local legacy_cast_focus = SlashCmdList.PFCASTFOCUS
     function SlashCmdList.PFCASTFOCUS(msg)
-        local func = type(msg) == "function" and msg or loadstring(msg or "") -- we must check this first
-        if func then -- if the message is a function we cant cast by guid and have to fallback to the legacy method which does support func-scriptlets
-            legacyfocuscast(msg)
+        local func = pfUI.api.TryMemoizedFuncLoadstringForSpellCasts(msg) --10 caution
+        if func then --10 caution
+            legacy_cast_focus(func)
             return
         end
 
-        if not pfUI.uf.focus.label then -- the superwow approach requires just the unit-label   it doesnt care about the focus.id
+        if not pfUI.uf.focus.label then --50
             UIErrorsFrame:AddMessage(SPELL_FAILED_BAD_TARGETS, 1, 0, 0)
             return
         end
 
-        CastSpellByName(msg, pfUI.uf.focus.label) -- superwow supports casting by unit-guid directly thus sidestepping target-swapping altogether
+        CastSpellByName(msg, pfUI.uf.focus.label) --90
+        
+        --10  if the spellcast is in fact raw lua-function we cant cast by guid    we have to fallback
+        --    to the legacy method which does support func-scriptlets
+        --
+        --50  the superwow-approach requires just the unit-guid-label   it doesnt care about the focus.id
+        --    which is typically dud anyway
+        --
+        --90  by using superwow to cast directly to a unit-guid we completely sidestep the complex mechanics
+        --    of target-swapping altogether which is the entire point here for vastly improved ui-performance
+        --    when spamming spells
     end
       
     -- extend the builtin /focus slash command
