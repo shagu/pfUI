@@ -36,7 +36,7 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
     QueueFunction(function()
       local pfCombatText_AddMessage = _G.CombatText_AddMessage
       _G.CombatText_AddMessage = function(message, a, b, c, d, e, f)
-        local match, _, hex = string.find(message, ".+ %[(0x.+)%]")
+        local _, _, hex = string.find(message, ".+ %[(0x.+)%]")
         if hex and UnitName(hex) then
           message = string.gsub(message, hex, UnitName(hex))
         end
@@ -90,7 +90,7 @@ pfUI:RegisterModule("superwow", "vanilla", function ()
     local config = pfUI.uf.player.config
     local mana = config.defcolor == "0" and config.manacolor or pfUI_config.unitframes.manacolor
     local r, g, b, a = pfUI.api.strsplit(",", mana)
-    local rawborder, default_border = GetBorderSize("unitframes")
+    local _, default_border = GetBorderSize("unitframes")
     local _, class = UnitClass("player")
     local width = config.pwidth ~= "-1" and config.pwidth or config.width
 
