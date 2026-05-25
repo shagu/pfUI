@@ -10,10 +10,13 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
     HideUIPanel(GameMenuFrame)
   end)
   SkinButton(pfUIAddonButton)
-
-  local point, relativeTo, relativePoint, xOffset, yOffset = GameMenuButtonOptions:GetPoint()
-  GameMenuButtonOptions:SetPoint(point, relativeTo, relativePoint, xOffset, yOffset - 22)
   GameMenuFrame:SetHeight(GameMenuFrame:GetHeight()+22)
+  if pfUI.UpdateGameMenuLayout then
+    pfUI:UpdateGameMenuLayout()
+  else
+    local point, relativeTo, relativePoint, xOffset, yOffset = GameMenuButtonOptions:GetPoint()
+    GameMenuButtonOptions:SetPoint(point, relativeTo, relativePoint, xOffset, yOffset - 22)
+  end
 
   -- addon window
   pfUI.addons = CreateFrame("Frame", "pfAddons", UIParent)

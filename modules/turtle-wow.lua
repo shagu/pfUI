@@ -74,25 +74,12 @@ pfUI:RegisterModule("turtle-wow", "vanilla", function ()
 
     -- correct positions of new game menu layout
     if GameMenuButtonShop and (GameMenuButtonPFUI or GameMenuButtonPFUIAddOns) then
-      -- calculate new offset for the shop button
-      local offset = 0
-      local offset = GameMenuButtonPFUI and offset + 22 or offset
-      local offset = GameMenuButtonPFUIAddOns and offset + 22 or offset
-      local offset = offset > 0 and offset + 22 or offset
-
-      -- move pfUI and addons to top position
-      GameMenuButtonShop:ClearAllPoints()
-      GameMenuButtonShop:SetPoint("TOP", 0, -offset)
-
-      -- restore turtle wow's custom menu layout
-      GameMenuButtonOptions:ClearAllPoints()
-      GameMenuButtonOptions:SetPoint("TOP", GameMenuButtonShop, "BOTTOM", 0, -16)
-
       -- apply pfUI skin to the new shop button
       if pfUI.skin["Game Menu"] and pfUI_config["disabled"]["skin_Game Menu"] ~= "1" then
-        local font = GameMenuButtonShop:GetFontString()
-        font:SetTextColor(1,1,1,1)
         SkinButton(GameMenuButtonShop)
+        if pfUI.UpdateGameMenuLayout then
+          pfUI:UpdateGameMenuLayout()
+        end
       end
     end
 
