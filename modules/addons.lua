@@ -95,8 +95,42 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
     GameMenuButtonOptions:SetPoint("TOP", pfUIConfigButton, "BOTTOM", 0, -2)
   end
 
+  local function ResizeGameMenuFrame()
+    if not GameMenuFrame then return end
+
+    local top, top_button, bottom_button = GameMenuFrame:GetTop()
+    if not top then return end
+
+    for _, child in pairs({ GameMenuFrame:GetChildren() }) do
+      if child.GetObjectType and child:GetObjectType() == "Button"
+        and child.IsShown and child:IsShown()
+        and child.GetTop and child.GetBottom then
+        local child_top = child:GetTop()
+        local child_bottom = child:GetBottom()
+
+        if child_top and (not top_button or child_top > top_button:GetTop()) then
+          top_button = child
+        end
+
+        if child_bottom and (not bottom_button or child_bottom < bottom_button:GetBottom()) then
+          bottom_button = child
+        end
+      end
+    end
+
+    if top_button and bottom_button and top_button:GetTop() and bottom_button:GetBottom() then
+      local margin = top - top_button:GetTop()
+      local height = top - bottom_button:GetBottom() + margin
+
+      if height and height > 0 then
+        GameMenuFrame:SetHeight(height)
+      end
+    end
+  end
+
   local function QueueGameMenuSkin()
     PositionGameMenuConfigButton()
+    ResizeGameMenuFrame()
     SkinGameMenu()
 
     if game_menu_updater then
@@ -169,6 +203,7 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
 
     if pfUI.UpdateGameMenuLayout then pfUI:UpdateGameMenuLayout() end
     PositionGameMenuConfigButton()
+    ResizeGameMenuFrame()
     SkinGameMenu()
 
     if this.count >= 5 then
