@@ -1327,13 +1327,18 @@ end
 -- 'arg1'       [string]
 -- return object
 function pfUI.api.GetNoNameObject(frame, objtype, layer, arg1, arg2)
+  if type(frame) == "string" then frame = _G[frame] end
+  if not frame then return end
+
   local arg1 = arg1 and gsub(arg1, "([%+%-%*%(%)%?%[%]%^])", "%%%1")
   local arg2 = arg2 and gsub(arg2, "([%+%-%*%(%)%?%[%]%^])", "%%%1")
 
   local objects
   if objtype == "Texture" or objtype == "FontString" then
+    if not frame.GetRegions then return end
     objects = {frame:GetRegions()}
   else
+    if not frame.GetChildren then return end
     objects = {frame:GetChildren()}
   end
 
