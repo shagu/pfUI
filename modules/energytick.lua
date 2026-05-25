@@ -43,6 +43,15 @@ pfUI:RegisterModule("energytick", "vanilla:tbc", function ()
     return UnitMana("player")
   end
 
+  local function GetPlayerPowerMax()
+    if UnitPowerMax then
+      local power = UnitPowerMax("player")
+      if power then return power end
+    end
+
+    return UnitManaMax("player")
+  end
+
   local function UpdateMode()
     local mode = GetPlayerPowerMode()
 
@@ -105,6 +114,15 @@ pfUI:RegisterModule("energytick", "vanilla:tbc", function ()
 
     UpdateTick()
 
+    if not this.start and this.mode == "ENERGY" then
+      this.target = 2
+    elseif not this.start and this.mode == "MANA" then
+      local power, powermax = GetPlayerPower(), GetPlayerPowerMax()
+      if power and powermax and power < powermax then
+        this.target = 5
+      end
+    end
+
     if this.target then
       this.start, this.max = GetTime(), this.target
       this.target = nil
@@ -127,14 +145,17 @@ pfUI:RegisterModule("energytick", "vanilla:tbc", function ()
 
     local pos = width * (this.current / this.max)
     this.spark:ClearAllPoints()
-    this.spark:SetPoint("LEFT", pos-((C.unitframes.player.pheight+5)/2), 0)
+    this.spark:SetPoint("LEFT", pos - 1, 0)
   end)
 
-  energytick.spark = energytick:CreateTexture(nil, 'OVERLAY')
-  energytick.spark:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark")
+  energytick.spark = CreateFrame("Frame", nil, energytick)
   energytick.spark:SetHeight(C.unitframes.player.pheight + 15)
-  energytick.spark:SetWidth(C.unitframes.player.pheight + 5)
-  energytick.spark:SetBlendMode('ADD')
+  energytick.spark:SetWidth(2)
+  energytick.spark:SetFrameLevel(pfUI.uf.player.power.bar:GetFrameLevel() + 8)
+  energytick.spark.tex = energytick.spark:CreateTexture(nil, "OVERLAY")
+  energytick.spark.tex:SetAllPoints(energytick.spark)
+  energytick.spark.tex:SetTexture("Interface\\BUTTONS\\WHITE8X8")
+  energytick.spark.tex:SetVertexColor(1, 1, 1, .85)
   energytick.spark:Hide()
 
   -- update spark size on player frame changes
@@ -142,7 +163,7 @@ pfUI:RegisterModule("energytick", "vanilla:tbc", function ()
   function pfUI.uf.player.UpdateConfig()
     -- update spark sizes
     energytick.spark:SetHeight(C.unitframes.player.pheight + 15)
-    energytick.spark:SetWidth(C.unitframes.player.pheight + 5)
+    energytick.spark:SetWidth(2)
 
     -- run default unitframe update function
     hookUpdateConfig(pfUI.uf.player)
