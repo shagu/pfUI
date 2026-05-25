@@ -7,6 +7,17 @@ pfUI:RegisterModule("energytick", "vanilla:tbc", function ()
   energytick:RegisterEvent("UNIT_DISPLAYPOWER")
   energytick:RegisterEvent("UNIT_ENERGY")
   energytick:RegisterEvent("UNIT_MANA")
+  pcall(energytick.RegisterEvent, energytick, "UNIT_POWER")
+  pcall(energytick.RegisterEvent, energytick, "UNIT_POWER_UPDATE")
+  pcall(energytick.RegisterEvent, energytick, "UNIT_POWER_FREQUENT")
+
+  local power_events = {
+    UNIT_MANA = true,
+    UNIT_ENERGY = true,
+    UNIT_POWER = true,
+    UNIT_POWER_UPDATE = true,
+    UNIT_POWER_FREQUENT = true,
+  }
 
   local function GetPlayerPowerMode()
     local id, token = UnitPowerType("player")
@@ -23,25 +34,34 @@ pfUI:RegisterModule("energytick", "vanilla:tbc", function ()
     end
   end
 
+  local function GetPlayerPower()
+    if UnitPower then
+      local power = UnitPower("player")
+      if power then return power end
+    end
+
+    return UnitMana("player")
+  end
+
   local function UpdateMode()
     local mode = GetPlayerPowerMode()
 
     if mode == "MANA" and C.unitframes.player.manatick == "1" then
       energytick.mode = "MANA"
-      energytick:Show()
+      energytick.spark:Show()
     elseif mode == "ENERGY" and C.unitframes.player.energy == "1" then
       energytick.mode = "ENERGY"
-      energytick:Show()
+      energytick.spark:Show()
     else
       energytick.mode = nil
-      energytick:Hide()
+      energytick.spark:Hide()
     end
   end
 
   local function UpdateTick()
     if not energytick.mode then return end
 
-    energytick.currentMana = UnitMana("player")
+    energytick.currentMana = GetPlayerPower()
     if energytick.currentMana then
       local diff = 0
       if energytick.lastMana then
@@ -70,9 +90,9 @@ pfUI:RegisterModule("energytick", "vanilla:tbc", function ()
     UpdateMode()
 
     if event == "PLAYER_ENTERING_WORLD" or event == "UNIT_DISPLAYPOWER" then
-      this.lastMana = UnitMana("player")
+      this.lastMana = GetPlayerPower()
       this.start, this.max, this.current, this.target = nil, nil, nil, nil
-    elseif (event == "UNIT_MANA" or event == "UNIT_ENERGY") and (not arg1 or arg1 == "player") then
+    elseif power_events[event] and (not arg1 or arg1 == "player") then
       UpdateTick()
     end
   end)
@@ -98,8 +118,15 @@ pfUI:RegisterModule("energytick", "vanilla:tbc", function ()
       this.start, this.max, this.current = GetTime(), 2, 0
     end
 
-    local pos = (C.unitframes.player.pwidth ~= "-1" and C.unitframes.player.pwidth or C.unitframes.player.width) * (this.current / this.max)
     if not C.unitframes.player.pheight then return end
+
+    local width = pfUI.uf.player.power.bar:GetWidth()
+    if not width or width == 0 then
+      width = C.unitframes.player.pwidth ~= "-1" and C.unitframes.player.pwidth or C.unitframes.player.width
+    end
+
+    local pos = width * (this.current / this.max)
+    this.spark:ClearAllPoints()
     this.spark:SetPoint("LEFT", pos-((C.unitframes.player.pheight+5)/2), 0)
   end)
 
@@ -108,6 +135,7 @@ pfUI:RegisterModule("energytick", "vanilla:tbc", function ()
   energytick.spark:SetHeight(C.unitframes.player.pheight + 15)
   energytick.spark:SetWidth(C.unitframes.player.pheight + 5)
   energytick.spark:SetBlendMode('ADD')
+  energytick.spark:Hide()
 
   -- update spark size on player frame changes
   local hookUpdateConfig = pfUI.uf.player.UpdateConfig
