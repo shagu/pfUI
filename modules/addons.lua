@@ -1,19 +1,179 @@
 pfUI:RegisterModule("addons", "vanilla:tbc", function ()
   local rawborder, border = GetBorderSize()
+  local game_menu_updater
+  local pfUIConfigButton
+
+  local function SkinGameMenuButton(button)
+    if not button then return end
+
+    StripTextures(button, true)
+    SkinButton(button)
+
+    local text = button.GetFontString and button:GetFontString()
+    if text then
+      text:SetTextColor(1, 1, 1, 1)
+      text:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE")
+      text:ClearAllPoints()
+      text:SetPoint("CENTER", button, "CENTER", 0, 0)
+    end
+  end
+
+  local function SkinGameMenu()
+    if not GameMenuFrame then return end
+
+    StripTextures(GameMenuFrame, true)
+    CreateBackdrop(GameMenuFrame, nil, true, .75)
+    CreateBackdropShadow(GameMenuFrame)
+
+    local title = GetNoNameObject(GameMenuFrame, "FontString", "ARTWORK", MAIN_MENU)
+    if title then
+      title:SetTextColor(1, 1, 1, 1)
+      title:SetFont(pfUI.font_default, C.global.font_size + 2, "OUTLINE")
+      title:ClearAllPoints()
+      title:SetPoint("TOP", GameMenuFrame, "TOP", 0, 16)
+    end
+
+    for _, child in pairs({ GameMenuFrame:GetChildren() }) do
+      if child.GetObjectType and child:GetObjectType() == "Button" then
+        SkinGameMenuButton(child)
+      end
+    end
+  end
+
+  local function IsDefaultGameMenuButton(button)
+    return button == GameMenuButtonOptions
+      or button == GameMenuButtonSoundOptions
+      or button == GameMenuButtonUIOptions
+      or button == GameMenuButtonKeybindings
+      or button == GameMenuButtonMacros
+      or button == GameMenuButtonAddOns
+      or button == GameMenuButtonPFUIAddOns
+      or button == GameMenuButtonLogout
+      or button == GameMenuButtonQuit
+      or button == GameMenuButtonContinue
+      or button == GameMenuButtonHelp
+      or button == GameMenuButtonCancel
+  end
+
+  local function GetButtonAboveOptions()
+    if not GameMenuFrame or not GameMenuButtonOptions or not GameMenuButtonOptions.GetTop then return end
+
+    local options_top = GameMenuButtonOptions:GetTop()
+    local anchor, anchor_bottom
+    if not options_top then return end
+
+    for _, child in pairs({ GameMenuFrame:GetChildren() }) do
+      if child.GetObjectType and child:GetObjectType() == "Button"
+        and child ~= pfUIConfigButton
+        and not IsDefaultGameMenuButton(child)
+        and child.IsShown and child:IsShown()
+        and child.GetBottom then
+        local bottom = child:GetBottom()
+        if bottom and bottom >= options_top and (not anchor_bottom or bottom < anchor_bottom) then
+          anchor = child
+          anchor_bottom = bottom
+        end
+      end
+    end
+
+    return anchor
+  end
+
+  local function PositionGameMenuConfigButton()
+    if not pfUIConfigButton or not GameMenuButtonOptions then return end
+
+    local anchor = GetButtonAboveOptions()
+
+    pfUIConfigButton:ClearAllPoints()
+    if anchor then
+      pfUIConfigButton:SetPoint("TOP", anchor, "BOTTOM", 0, -2)
+    else
+      pfUIConfigButton:SetPoint("TOP", 0, -32)
+    end
+
+    GameMenuButtonOptions:ClearAllPoints()
+    GameMenuButtonOptions:SetPoint("TOP", pfUIConfigButton, "BOTTOM", 0, -2)
+  end
+
+  local function ResizeGameMenuFrame()
+    if not GameMenuFrame then return end
+
+    local top, top_button, bottom_button = GameMenuFrame:GetTop()
+    if not top then return end
+
+    for _, child in pairs({ GameMenuFrame:GetChildren() }) do
+      if child.GetObjectType and child:GetObjectType() == "Button"
+        and child.IsShown and child:IsShown()
+        and child.GetTop and child.GetBottom then
+        local child_top = child:GetTop()
+        local child_bottom = child:GetBottom()
+
+        if child_top and (not top_button or child_top > top_button:GetTop()) then
+          top_button = child
+        end
+
+        if child_bottom and (not bottom_button or child_bottom < bottom_button:GetBottom()) then
+          bottom_button = child
+        end
+      end
+    end
+
+    if top_button and bottom_button and top_button:GetTop() and bottom_button:GetBottom() then
+      local margin = top - top_button:GetTop()
+      local height = top - bottom_button:GetBottom() + margin
+
+      if height and height > 0 then
+        GameMenuFrame:SetHeight(height)
+      end
+    end
+  end
+
+  local function QueueGameMenuSkin()
+    PositionGameMenuConfigButton()
+    ResizeGameMenuFrame()
+    SkinGameMenu()
+
+    if game_menu_updater then
+      game_menu_updater.count = nil
+      game_menu_updater.tick = nil
+      game_menu_updater:Show()
+    end
+  end
 
   -- add main menu button
-  local pfUIAddonButton = CreateFrame("Button", "GameMenuButtonPFUIAddOns", GameMenuFrame, "GameMenuButtonTemplate")
-  pfUIAddonButton:SetPoint("TOP", 0, -32)
-  pfUIAddonButton:SetText(T["AddOns"])
-  pfUIAddonButton:SetScript("OnClick", function()
-    pfUI.addons:Show()
+  local pfUIAddonButton
+  if GameMenuButtonAddOns then
+    pfUIAddonButton = GameMenuButtonAddOns
+  else
+    pfUIAddonButton = CreateFrame("Button", "GameMenuButtonPFUIAddOns", GameMenuFrame, "GameMenuButtonTemplate")
+    pfUIAddonButton:SetPoint("TOP", 0, -32)
+    pfUIAddonButton:SetText(T["AddOns"])
+    GameMenuFrame:SetHeight(GameMenuFrame:GetHeight()+22)
+
+    if pfUI.UpdateGameMenuLayout then
+      pfUI:UpdateGameMenuLayout()
+    else
+      local point, relativeTo, relativePoint, xOffset, yOffset = GameMenuButtonOptions:GetPoint()
+      GameMenuButtonOptions:SetPoint(point, relativeTo, relativePoint, xOffset, yOffset - 22)
+    end
+  end
+  SkinButton(pfUIAddonButton)
+  SkinGameMenuButton(pfUIAddonButton)
+
+  -- add pfUI config button
+  pfUIConfigButton = GameMenuButtonPFUI
+  if not pfUIConfigButton then
+    pfUIConfigButton = CreateFrame("Button", "GameMenuButtonPFUI", GameMenuFrame, "GameMenuButtonTemplate")
+    pfUIConfigButton:SetText(T["|cff33ffccpf|cffffffffUI|cffcccccc Config"])
+    GameMenuFrame:SetHeight(GameMenuFrame:GetHeight()+22)
+  end
+
+  pfUIConfigButton:SetScript("OnClick", function()
+    pfUI.gui:Show()
     HideUIPanel(GameMenuFrame)
   end)
-  SkinButton(pfUIAddonButton)
-
-  local point, relativeTo, relativePoint, xOffset, yOffset = GameMenuButtonOptions:GetPoint()
-  GameMenuButtonOptions:SetPoint(point, relativeTo, relativePoint, xOffset, yOffset - 22)
-  GameMenuFrame:SetHeight(GameMenuFrame:GetHeight()+22)
+  SkinGameMenuButton(pfUIConfigButton)
+  PositionGameMenuConfigButton()
 
   -- addon window
   pfUI.addons = CreateFrame("Frame", "pfAddons", UIParent)
@@ -28,6 +188,33 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
   pfUI.addons:SetScript("OnDragStart", function() this:StartMoving() end)
   pfUI.addons:SetScript("OnDragStop", function() this:StopMovingOrSizing() end)
   pfUI.addons:Hide()
+
+  pfUIAddonButton:SetScript("OnClick", function()
+    pfUI.addons:Show()
+    HideUIPanel(GameMenuFrame)
+  end)
+
+  game_menu_updater = CreateFrame("Frame", nil, GameMenuFrame)
+  game_menu_updater:Hide()
+  game_menu_updater:SetScript("OnUpdate", function()
+    if this.tick and this.tick > GetTime() then return end
+    this.tick = GetTime() + .05
+    this.count = (this.count or 0) + 1
+
+    if pfUI.UpdateGameMenuLayout then pfUI:UpdateGameMenuLayout() end
+    PositionGameMenuConfigButton()
+    ResizeGameMenuFrame()
+    SkinGameMenu()
+
+    if this.count >= 5 then
+      this.count = nil
+      this.tick = nil
+      this:Hide()
+    end
+  end)
+
+  QueueGameMenuSkin()
+  HookScript(GameMenuFrame, "OnShow", QueueGameMenuSkin)
 
   CreateBackdrop(pfUI.addons, nil, true, .75)
   CreateBackdropShadow(pfUI.addons)

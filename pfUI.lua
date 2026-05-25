@@ -92,6 +92,60 @@ end
 -- setup pfUI namespace
 setmetatable(pfUI.env, {__index = getfenv(0)})
 
+local function MergeLocaleTable(target, source)
+  if not source then return end
+
+  for key, value in pairs(source) do
+    if type(value) == "table" then
+      if type(target[key]) ~= "table" then
+        target[key] = {}
+      end
+
+      MergeLocaleTable(target[key], value)
+    elseif target[key] == nil then
+      target[key] = value
+    end
+  end
+end
+
+function pfUI:GetLocaleData()
+  local primary = GetLocale()
+  local mixed = pfUI_config and pfUI_config.global and pfUI_config.global.mixed_locale
+  local data_locale = pfUI_config and pfUI_config.global and pfUI_config.global.data_locale
+  if mixed == nil then mixed = "1" end
+  local cache_key = primary .. ":" .. tostring(data_locale) .. ":" .. tostring(mixed)
+
+  if pfUI.locale_cache and pfUI.locale_cache_key == cache_key then
+    return pfUI.locale_cache
+  end
+
+  if data_locale and data_locale ~= "auto" and pfUI_locale[data_locale] then
+    primary = data_locale
+  end
+
+  local locale = {}
+  MergeLocaleTable(locale, pfUI_locale[primary])
+
+  -- Some private-server clients are run with an English locale override while
+  -- still returning Chinese spell, item, class, or tooltip strings. Keep the
+  -- English UI data, but let name-based scanners recognize Chinese strings too.
+  if mixed == "1" then
+    if primary == "enUS" then
+      MergeLocaleTable(locale, pfUI_locale["zhCN"])
+      MergeLocaleTable(locale, pfUI_locale["zhTW"])
+    elseif primary == "zhCN" or primary == "zhTW" then
+      MergeLocaleTable(locale, pfUI_locale["enUS"])
+    end
+  end
+
+  MergeLocaleTable(locale, pfUI_locale["enUS"])
+
+  pfUI.locale_cache = locale
+  pfUI.locale_cache_key = cache_key
+
+  return locale
+end
+
 function pfUI:UpdateColors()
   if pfUI.expansion == "vanilla" then
     -- update table to get unknown colors and blue shamans for vanilla
@@ -236,7 +290,7 @@ function pfUI:GetEnvironment()
 
   pfUI.env._G = getfenv(0)
   pfUI.env.C = pfUI_config
-  pfUI.env.L = (pfUI_locale[GetLocale()] or pfUI_locale["enUS"])
+  pfUI.env.L = pfUI:GetLocaleData()
 
   return pfUI.env
 end

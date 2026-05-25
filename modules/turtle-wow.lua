@@ -74,25 +74,12 @@ pfUI:RegisterModule("turtle-wow", "vanilla", function ()
 
     -- correct positions of new game menu layout
     if GameMenuButtonShop and (GameMenuButtonPFUI or GameMenuButtonPFUIAddOns) then
-      -- calculate new offset for the shop button
-      local offset = 0
-      local offset = GameMenuButtonPFUI and offset + 22 or offset
-      local offset = GameMenuButtonPFUIAddOns and offset + 22 or offset
-      local offset = offset > 0 and offset + 22 or offset
-
-      -- move pfUI and addons to top position
-      GameMenuButtonShop:ClearAllPoints()
-      GameMenuButtonShop:SetPoint("TOP", 0, -offset)
-
-      -- restore turtle wow's custom menu layout
-      GameMenuButtonOptions:ClearAllPoints()
-      GameMenuButtonOptions:SetPoint("TOP", GameMenuButtonShop, "BOTTOM", 0, -16)
-
       -- apply pfUI skin to the new shop button
       if pfUI.skin["Game Menu"] and pfUI_config["disabled"]["skin_Game Menu"] ~= "1" then
-        local font = GameMenuButtonShop:GetFontString()
-        font:SetTextColor(1,1,1,1)
         SkinButton(GameMenuButtonShop)
+        if pfUI.UpdateGameMenuLayout then
+          pfUI:UpdateGameMenuLayout()
+        end
       end
     end
 
@@ -229,9 +216,11 @@ pfUI:RegisterModule("turtle-wow", "vanilla", function ()
     -- add locales
     pfUI_locale["enUS"]["customcast"]["TRUESHOT"] = "Steady Shot"
     pfUI_locale["zhCN"]["customcast"]["TRUESHOT"] = "稳固射击"
+    local locale = pfUI_locale[GetLocale()]
+    L["customcast"]["TRUESHOT"] = L["customcast"]["TRUESHOT"] or (locale and locale["customcast"] and locale["customcast"]["TRUESHOT"]) or pfUI_locale["enUS"]["customcast"]["TRUESHOT"]
     local trueshot = L["customcast"]["TRUESHOT"] or ""
 
-    libcast.customcast[strlower(trueshot)] = function(begin, duration)
+    local function TrueShotCustomCast(begin, duration)
       if begin then
         -- cast time is 1sec, however it takes 1.4sec to fire in average
         local duration = duration or 1400
@@ -272,6 +261,12 @@ pfUI:RegisterModule("turtle-wow", "vanilla", function ()
         libcast.db[player].icon = nil
         libcast.db[player].channel = nil
       end
+    end
+
+    if trueshot ~= "" then libcast.customcast[strlower(trueshot)] = TrueShotCustomCast end
+    if C.global.mixed_locale == "1" then
+      libcast.customcast[strlower(pfUI_locale["enUS"]["customcast"]["TRUESHOT"])] = TrueShotCustomCast
+      libcast.customcast[strlower(pfUI_locale["zhCN"]["customcast"]["TRUESHOT"])] = TrueShotCustomCast
     end
   end
 

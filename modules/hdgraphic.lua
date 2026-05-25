@@ -1,6 +1,13 @@
 pfUI:RegisterModule("hdgraphic", "vanilla", function ()
   -- inject video settings to provide advanced slider values
-  _G.OptionsFrameSliders[3].maxValue = 15
+  local function UpdateWorldDetailSlider()
+    local sliders = _G.OptionsFrameSliders
+    if sliders and sliders[3] then
+      sliders[3].maxValue = 15
+    end
+  end
+  UpdateWorldDetailSlider()
+
   local HookSetWorldDetail = SetWorldDetail
   function _G.SetWorldDetail(arg)
     HookSetWorldDetail((arg > 2 and 2 or arg))

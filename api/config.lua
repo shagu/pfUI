@@ -31,6 +31,8 @@ end
 function pfUI:LoadConfig()
   --                MODULE        SUBGROUP       ENTRY               VALUE
   pfUI:UpdateConfig("global",     nil,           "language",         GetLocale())
+  pfUI:UpdateConfig("global",     nil,           "data_locale",      "auto")
+  pfUI:UpdateConfig("global",     nil,           "mixed_locale",     "1")
   pfUI:UpdateConfig("global",     nil,           "profile",          "default")
   pfUI:UpdateConfig("global",     nil,           "pixelperfect",     "0")
   pfUI:UpdateConfig("global",     nil,           "offscreen",        "0")

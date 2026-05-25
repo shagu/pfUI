@@ -291,7 +291,25 @@ local aimedshot = L["customcast"]["AIMEDSHOT"]
 local multishot = L["customcast"]["MULTISHOT"]
 
 libcast.customcast = {}
-libcast.customcast[strlower(aimedshot)] = function(begin, duration)
+local function AddCustomCastAlias(name, func)
+  if name and name ~= "" then
+    libcast.customcast[strlower(name)] = func
+  end
+end
+
+local function AddCustomCastLocaleAliases(key, func)
+  AddCustomCastAlias(L["customcast"][key], func)
+
+  if not pfUI_config.global or pfUI_config.global.mixed_locale ~= "0" then
+    for _, locale in pairs({ "enUS", "zhCN" }) do
+      if pfUI_locale[locale] and pfUI_locale[locale]["customcast"] then
+        AddCustomCastAlias(pfUI_locale[locale]["customcast"][key], func)
+      end
+    end
+  end
+end
+
+local function AimedShotCustomCast(begin, duration)
   if begin then
     local duration = duration or 3000
 
@@ -332,7 +350,7 @@ libcast.customcast[strlower(aimedshot)] = function(begin, duration)
   end
 end
 
-libcast.customcast[strlower(multishot)] = function(begin, duration)
+local function MultiShotCustomCast(begin, duration)
   if begin then
     local duration = duration or 500
 
@@ -372,6 +390,9 @@ libcast.customcast[strlower(multishot)] = function(begin, duration)
     libcast.db[player].channel = nil
   end
 end
+
+AddCustomCastLocaleAliases("AIMEDSHOT", AimedShotCustomCast)
+AddCustomCastLocaleAliases("MULTISHOT", MultiShotCustomCast)
 
 local function CastCustom(id, bookType, rawSpellName, rank, texture, castingTime)
   if not id or not rawSpellName or not castingTime then return end -- ignore if the spell is not found or if it is instant-cast
