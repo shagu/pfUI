@@ -1,6 +1,7 @@
 pfUI:RegisterModule("addons", "vanilla:tbc", function ()
   local rawborder, border = GetBorderSize()
   local game_menu_updater
+  local pfUIConfigButton
 
   local function SkinGameMenuButton(button)
     if not button then return end
@@ -39,7 +40,63 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
     end
   end
 
+  local function IsDefaultGameMenuButton(button)
+    return button == GameMenuButtonOptions
+      or button == GameMenuButtonSoundOptions
+      or button == GameMenuButtonUIOptions
+      or button == GameMenuButtonKeybindings
+      or button == GameMenuButtonMacros
+      or button == GameMenuButtonAddOns
+      or button == GameMenuButtonPFUIAddOns
+      or button == GameMenuButtonLogout
+      or button == GameMenuButtonQuit
+      or button == GameMenuButtonContinue
+      or button == GameMenuButtonHelp
+      or button == GameMenuButtonCancel
+  end
+
+  local function GetButtonAboveOptions()
+    if not GameMenuFrame or not GameMenuButtonOptions or not GameMenuButtonOptions.GetTop then return end
+
+    local options_top = GameMenuButtonOptions:GetTop()
+    local anchor, anchor_bottom
+    if not options_top then return end
+
+    for _, child in pairs({ GameMenuFrame:GetChildren() }) do
+      if child.GetObjectType and child:GetObjectType() == "Button"
+        and child ~= pfUIConfigButton
+        and not IsDefaultGameMenuButton(child)
+        and child.IsShown and child:IsShown()
+        and child.GetBottom then
+        local bottom = child:GetBottom()
+        if bottom and bottom >= options_top and (not anchor_bottom or bottom < anchor_bottom) then
+          anchor = child
+          anchor_bottom = bottom
+        end
+      end
+    end
+
+    return anchor
+  end
+
+  local function PositionGameMenuConfigButton()
+    if not pfUIConfigButton or not GameMenuButtonOptions then return end
+
+    local anchor = GetButtonAboveOptions()
+
+    pfUIConfigButton:ClearAllPoints()
+    if anchor then
+      pfUIConfigButton:SetPoint("TOP", anchor, "BOTTOM", 0, -16)
+    else
+      pfUIConfigButton:SetPoint("TOP", 0, -32)
+    end
+
+    GameMenuButtonOptions:ClearAllPoints()
+    GameMenuButtonOptions:SetPoint("TOP", pfUIConfigButton, "BOTTOM", 0, -16)
+  end
+
   local function QueueGameMenuSkin()
+    PositionGameMenuConfigButton()
     SkinGameMenu()
 
     if game_menu_updater then
@@ -69,6 +126,21 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
   SkinButton(pfUIAddonButton)
   SkinGameMenuButton(pfUIAddonButton)
 
+  -- add pfUI config button
+  pfUIConfigButton = GameMenuButtonPFUI
+  if not pfUIConfigButton then
+    pfUIConfigButton = CreateFrame("Button", "GameMenuButtonPFUI", GameMenuFrame, "GameMenuButtonTemplate")
+    pfUIConfigButton:SetText(T["|cff33ffccpf|cffffffffUI|cffcccccc Config"])
+    GameMenuFrame:SetHeight(GameMenuFrame:GetHeight()+22)
+  end
+
+  pfUIConfigButton:SetScript("OnClick", function()
+    pfUI.gui:Show()
+    HideUIPanel(GameMenuFrame)
+  end)
+  SkinGameMenuButton(pfUIConfigButton)
+  PositionGameMenuConfigButton()
+
   -- addon window
   pfUI.addons = CreateFrame("Frame", "pfAddons", UIParent)
   pfUI.addons:SetFrameStrata("DIALOG")
@@ -96,6 +168,7 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
     this.count = (this.count or 0) + 1
 
     if pfUI.UpdateGameMenuLayout then pfUI:UpdateGameMenuLayout() end
+    PositionGameMenuConfigButton()
     SkinGameMenu()
 
     if this.count >= 5 then

@@ -87,9 +87,6 @@ pfUI:RegisterSkin("Game Menu", "vanilla:tbc", function ()
       GameMenuButtonCancel,
     }
 
-    AddTopButton(_G.GameMenuButtonPFUI)
-    AddTopButton(_G.GameMenuButtonPFUIAddOns)
-
     for _, child in pairs({ GameMenuFrame:GetChildren() }) do
       local name = child.GetName and child:GetName()
       local known
@@ -107,6 +104,9 @@ pfUI:RegisterSkin("Game Menu", "vanilla:tbc", function ()
         end
       end
     end
+
+    AddTopButton(_G.GameMenuButtonPFUI)
+    AddTopButton(_G.GameMenuButtonPFUIAddOns)
 
     for _, button in pairs(custom_top_buttons) do
       if button then
@@ -138,7 +138,7 @@ pfUI:RegisterSkin("Game Menu", "vanilla:tbc", function ()
     GameMenuFrame:SetHeight(GameMenuFrame:GetHeight() + 6)
   end
 
-  local pfUIButton = CreateFrame("Button", "GameMenuButtonPFUI", GameMenuFrame, "GameMenuButtonTemplate")
+  local pfUIButton = GameMenuButtonPFUI or CreateFrame("Button", "GameMenuButtonPFUI", GameMenuFrame, "GameMenuButtonTemplate")
   pfUIButton:SetText(T["|cff33ffccpf|cffffffffUI|cffcccccc Config"])
   pfUIButton:SetScript("OnClick", function()
     pfUI.gui:Show()
