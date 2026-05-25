@@ -229,9 +229,11 @@ pfUI:RegisterModule("turtle-wow", "vanilla", function ()
     -- add locales
     pfUI_locale["enUS"]["customcast"]["TRUESHOT"] = "Steady Shot"
     pfUI_locale["zhCN"]["customcast"]["TRUESHOT"] = "稳固射击"
+    local locale = pfUI_locale[GetLocale()]
+    L["customcast"]["TRUESHOT"] = L["customcast"]["TRUESHOT"] or (locale and locale["customcast"] and locale["customcast"]["TRUESHOT"]) or pfUI_locale["enUS"]["customcast"]["TRUESHOT"]
     local trueshot = L["customcast"]["TRUESHOT"] or ""
 
-    libcast.customcast[strlower(trueshot)] = function(begin, duration)
+    local function TrueShotCustomCast(begin, duration)
       if begin then
         -- cast time is 1sec, however it takes 1.4sec to fire in average
         local duration = duration or 1400
@@ -272,6 +274,12 @@ pfUI:RegisterModule("turtle-wow", "vanilla", function ()
         libcast.db[player].icon = nil
         libcast.db[player].channel = nil
       end
+    end
+
+    if trueshot ~= "" then libcast.customcast[strlower(trueshot)] = TrueShotCustomCast end
+    if C.global.mixed_locale == "1" then
+      libcast.customcast[strlower(pfUI_locale["enUS"]["customcast"]["TRUESHOT"])] = TrueShotCustomCast
+      libcast.customcast[strlower(pfUI_locale["zhCN"]["customcast"]["TRUESHOT"])] = TrueShotCustomCast
     end
   end
 

@@ -829,6 +829,16 @@ pfUI:RegisterModule("gui", "vanilla:tbc", function ()
         "zhTW:Chinese (Traditional)",
         -- http://wowprogramming.com/docs/api/GetLocale
       },
+      ["data_locales"] = {
+        "auto:" .. T["Automatic"],
+        "enUS:English",
+        "esES:Spanish",
+        "frFR:French",
+        "koKR:Korean",
+        "ruRU:Russian",
+        "zhCN:Chinese (Simplified)",
+        "zhTW:Chinese (Traditional)",
+      },
       ["fonts"] = {
         "Interface\\AddOns\\pfUI\\fonts\\BigNoodleTitling.ttf:BigNoodleTitling",
         "Interface\\AddOns\\pfUI\\fonts\\Continuum.ttf:Continuum",
@@ -1477,6 +1487,8 @@ pfUI:RegisterModule("gui", "vanilla:tbc", function ()
 
       CreateConfig(nil, T["Settings"], nil, nil, "header")
       CreateConfig(nil, T["Language"], C.global, "language", "dropdown", pfUI.gui.dropdowns.languages)
+      CreateConfig(nil, T["Game Data Locale"], C.global, "data_locale", "dropdown", pfUI.gui.dropdowns.data_locales)
+      CreateConfig(nil, T["Enable Mixed Locale Lookups"], C.global, "mixed_locale", "checkbox")
       CreateConfig(U["pixelperfect"], T["Enable UI-Scale"], C.global, "pixelperfect", "dropdown", pfUI.gui.dropdowns.scaling)
       CreateConfig(nil, T["Use Original Game Fonts"], C.global, "font_blizzard", "checkbox")
       CreateConfig(nil, T["Enable Region Compatible Font"], C.global, "force_region", "checkbox")

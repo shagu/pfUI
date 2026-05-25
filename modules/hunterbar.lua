@@ -8,6 +8,30 @@ pfUI:RegisterModule("hunterbar", "vanilla", function ()
   pfUI.hunterbar.melee = nil
   pfUI.hunterbar.ranged = nil
   pfUI.hunterbar.current = 1
+  pfUI.hunterbar.meleeSpells = {}
+  pfUI.hunterbar.rangedSpells = {}
+
+  local function AddHunterPagingAlias(kind, spell)
+    if not spell or spell == "" then return end
+
+    if kind == "MELEE" then
+      pfUI.hunterbar.meleeSpells[spell] = true
+    elseif kind == "RANGED" then
+      pfUI.hunterbar.rangedSpells[spell] = true
+    end
+  end
+
+  AddHunterPagingAlias("MELEE", L["hunterpaging"]["MELEE"])
+  AddHunterPagingAlias("RANGED", L["hunterpaging"]["RANGED"])
+
+  if C.global.mixed_locale == "1" then
+    for _, locale in pairs({ "enUS", "zhCN" }) do
+      if pfUI_locale[locale] and pfUI_locale[locale]["hunterpaging"] then
+        AddHunterPagingAlias("MELEE", pfUI_locale[locale]["hunterpaging"]["MELEE"])
+        AddHunterPagingAlias("RANGED", pfUI_locale[locale]["hunterpaging"]["RANGED"])
+      end
+    end
+  end
 
   pfUI.hunterbar:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
   pfUI.hunterbar:RegisterEvent("PLAYER_ENTERING_WORLD")
@@ -33,9 +57,9 @@ pfUI:RegisterModule("hunterbar", "vanilla", function ()
 
         local left = scanner:Line(1)
         if left then
-          if left == L["hunterpaging"]["MELEE"] then
+          if this.meleeSpells[left] then
             this.melee = i
-          elseif left == L["hunterpaging"]["RANGED"] then
+          elseif this.rangedSpells[left] then
             this.ranged = i
           end
         end
