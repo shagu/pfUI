@@ -86,13 +86,13 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
 
     pfUIConfigButton:ClearAllPoints()
     if anchor then
-      pfUIConfigButton:SetPoint("TOP", anchor, "BOTTOM", 0, -16)
+      pfUIConfigButton:SetPoint("TOP", anchor, "BOTTOM", 0, -2)
     else
       pfUIConfigButton:SetPoint("TOP", 0, -32)
     end
 
     GameMenuButtonOptions:ClearAllPoints()
-    GameMenuButtonOptions:SetPoint("TOP", pfUIConfigButton, "BOTTOM", 0, -16)
+    GameMenuButtonOptions:SetPoint("TOP", pfUIConfigButton, "BOTTOM", 0, -2)
   end
 
   local function QueueGameMenuSkin()

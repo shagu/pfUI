@@ -123,7 +123,7 @@ pfUI:RegisterSkin("Game Menu", "vanilla:tbc", function ()
 
     if previous and _G.GameMenuButtonOptions then
       GameMenuButtonOptions:ClearAllPoints()
-      GameMenuButtonOptions:SetPoint("TOP", previous, "BOTTOM", 0, -16)
+      GameMenuButtonOptions:SetPoint("TOP", previous, "BOTTOM", 0, -2)
     end
 
     UpdateGameMenuSkin()
