@@ -1,7 +1,10 @@
 pfUI:RegisterSkin("Game Menu", "vanilla:tbc", function ()
+  local game_menu_updater
+
   local function SkinGameMenuButton(button)
     if not button then return end
 
+    StripTextures(button, true)
     SkinButton(button)
 
     local main = button.GetFontString and button:GetFontString()
@@ -11,6 +14,50 @@ pfUI:RegisterSkin("Game Menu", "vanilla:tbc", function ()
       main:ClearAllPoints()
       main:SetPoint("CENTER", button, "CENTER", 0, 0)
     end
+  end
+
+  local function SkinAllGameMenuButtons()
+    local buttons = {
+      GameMenuButtonOptions,
+      GameMenuButtonSoundOptions,
+      GameMenuButtonUIOptions,
+      GameMenuButtonKeybindings,
+      GameMenuButtonMacros,
+      GameMenuButtonRatings,
+      GameMenuButtonLogout,
+      GameMenuButtonQuit,
+      GameMenuButtonContinue,
+      GameMenuButtonHelp,
+      GameMenuButtonCancel,
+    }
+
+    for _, button in pairs(buttons) do
+      SkinGameMenuButton(button)
+    end
+
+    for _, child in pairs({ GameMenuFrame:GetChildren() }) do
+      if child.GetObjectType and child:GetObjectType() == "Button" then
+        SkinGameMenuButton(child)
+      end
+    end
+  end
+
+  local function UpdateGameMenuSkin()
+    if not GameMenuFrame then return end
+
+    StripTextures(GameMenuFrame, true)
+    CreateBackdrop(GameMenuFrame, nil, true, .75)
+    CreateBackdropShadow(GameMenuFrame)
+
+    local title = GetNoNameObject(GameMenuFrame, "FontString", "ARTWORK", MAIN_MENU)
+    if title then
+      title:SetTextColor(1,1,1,1)
+      title:ClearAllPoints()
+      title:SetPoint("TOP", GameMenuFrame, "TOP", 0, 16)
+      title:SetFont(pfUI.font_default, C.global.font_size + 2, "OUTLINE")
+    end
+
+    SkinAllGameMenuButtons()
   end
 
   function pfUI:UpdateGameMenuLayout()
@@ -78,11 +125,11 @@ pfUI:RegisterSkin("Game Menu", "vanilla:tbc", function ()
       GameMenuButtonOptions:ClearAllPoints()
       GameMenuButtonOptions:SetPoint("TOP", previous, "BOTTOM", 0, -16)
     end
+
+    UpdateGameMenuSkin()
   end
 
-  StripTextures(GameMenuFrame)
-  CreateBackdrop(GameMenuFrame, nil, true, .75)
-  CreateBackdropShadow(GameMenuFrame)
+  UpdateGameMenuSkin()
 
   GameMenuFrame:SetWidth(GameMenuFrame:GetWidth() - 30)
   if pfUI.expansion == 'tbc' then
@@ -90,12 +137,6 @@ pfUI:RegisterSkin("Game Menu", "vanilla:tbc", function ()
   elseif pfUI.expansion == 'vanilla' then
     GameMenuFrame:SetHeight(GameMenuFrame:GetHeight() + 6)
   end
-
-  local title = GetNoNameObject(GameMenuFrame, "FontString", "ARTWORK", MAIN_MENU)
-  title:SetTextColor(1,1,1,1)
-  title:ClearAllPoints()
-  title:SetPoint("TOP", GameMenuFrame, "TOP", 0, 16)
-  title:SetFont(pfUI.font_default, C.global.font_size + 2, "OUTLINE")
 
   local pfUIButton = CreateFrame("Button", "GameMenuButtonPFUI", GameMenuFrame, "GameMenuButtonTemplate")
   pfUIButton:SetText(T["|cff33ffccpf|cffffffffUI|cffcccccc Config"])
@@ -105,27 +146,11 @@ pfUI:RegisterSkin("Game Menu", "vanilla:tbc", function ()
   end)
   SkinGameMenuButton(pfUIButton)
 
-  local buttons = {
-    GameMenuButtonOptions,
-    GameMenuButtonSoundOptions,
-    GameMenuButtonUIOptions,
-    GameMenuButtonKeybindings,
-    GameMenuButtonMacros,
-    GameMenuButtonRatings,
-    GameMenuButtonLogout,
-    GameMenuButtonQuit,
-    GameMenuButtonContinue,
-  }
-
-  for _, button in pairs(buttons) do
-    SkinGameMenuButton(button)
-  end
-
   pfUI:UpdateGameMenuLayout()
 
-  local updater = CreateFrame("Frame", nil, GameMenuFrame)
-  updater:Hide()
-  updater:SetScript("OnUpdate", function()
+  game_menu_updater = CreateFrame("Frame", nil, GameMenuFrame)
+  game_menu_updater:Hide()
+  game_menu_updater:SetScript("OnUpdate", function()
     if this.tick and this.tick > GetTime() then return end
     this.tick = GetTime() + .05
     this.count = (this.count or 0) + 1
@@ -140,8 +165,9 @@ pfUI:RegisterSkin("Game Menu", "vanilla:tbc", function ()
   end)
 
   HookScript(GameMenuFrame, "OnShow", function()
-    updater.count = nil
-    updater.tick = nil
-    updater:Show()
+    UpdateGameMenuSkin()
+    game_menu_updater.count = nil
+    game_menu_updater.tick = nil
+    game_menu_updater:Show()
   end)
 end)
