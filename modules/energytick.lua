@@ -7,44 +7,84 @@ pfUI:RegisterModule("energytick", "vanilla:tbc", function ()
   energytick:RegisterEvent("UNIT_DISPLAYPOWER")
   energytick:RegisterEvent("UNIT_ENERGY")
   energytick:RegisterEvent("UNIT_MANA")
-  energytick:SetScript("OnEvent", function()
-    if UnitPowerType("player") == 0 and C.unitframes.player.manatick == "1" then
-      this.mode = "MANA"
-      this:Show()
-    elseif UnitPowerType("player") == 3 and C.unitframes.player.energy == "1" then
-      this.mode = "ENERGY"
-      this:Show()
+
+  local function GetPlayerPowerMode()
+    local id, token = UnitPowerType("player")
+    local power = token or id
+
+    if power then
+      power = string.upper(tostring(power))
+    end
+
+    if id == 0 or power == "MANA" then
+      return "MANA"
+    elseif id == 3 or power == "ENERGY" then
+      return "ENERGY"
+    end
+  end
+
+  local function UpdateMode()
+    local mode = GetPlayerPowerMode()
+
+    if mode == "MANA" and C.unitframes.player.manatick == "1" then
+      energytick.mode = "MANA"
+      energytick:Show()
+    elseif mode == "ENERGY" and C.unitframes.player.energy == "1" then
+      energytick.mode = "ENERGY"
+      energytick:Show()
     else
-      this:Hide()
+      energytick.mode = nil
+      energytick:Hide()
     end
+  end
 
-    if event == "PLAYER_ENTERING_WORLD" then
-      this.lastMana = UnitMana("player")
-    end
+  local function UpdateTick()
+    if not energytick.mode then return end
 
-    if (event == "UNIT_MANA" or event == "UNIT_ENERGY") and arg1 == "player" then
-      this.currentMana = UnitMana("player")
+    energytick.currentMana = UnitMana("player")
+    if energytick.currentMana then
       local diff = 0
-      if this.lastMana then
-        diff = this.currentMana - this.lastMana
+      if energytick.lastMana then
+        diff = energytick.currentMana - energytick.lastMana
       end
 
-      if this.mode == "MANA" and diff < 0 then
-        this.target = 5
-      elseif this.mode == "MANA" and diff > 0 then
-        if this.max ~= 5 and diff > (this.badtick and this.badtick*1.2 or 5) then
-          this.target = 2
+      if energytick.mode == "MANA" and diff < 0 then
+        energytick.target = 5
+      elseif energytick.mode == "MANA" and diff > 0 then
+        if energytick.max ~= 5 and diff > (energytick.badtick and energytick.badtick*1.2 or 5) then
+          energytick.target = 2
         else
-          this.badtick = diff
+          energytick.badtick = diff
         end
-      elseif this.mode == "ENERGY" and diff > 0 then
-        this.target = 2
+      elseif energytick.mode == "ENERGY" and diff > 0 then
+        energytick.target = 2
       end
-      this.lastMana = this.currentMana
+
+      if diff ~= 0 or not energytick.lastMana then
+        energytick.lastMana = energytick.currentMana
+      end
+    end
+  end
+
+  energytick:SetScript("OnEvent", function()
+    UpdateMode()
+
+    if event == "PLAYER_ENTERING_WORLD" or event == "UNIT_DISPLAYPOWER" then
+      this.lastMana = UnitMana("player")
+      this.start, this.max, this.current, this.target = nil, nil, nil, nil
+    elseif (event == "UNIT_MANA" or event == "UNIT_ENERGY") and (not arg1 or arg1 == "player") then
+      UpdateTick()
     end
   end)
 
   energytick:SetScript("OnUpdate", function()
+    if (this.modeTick or 0) < GetTime() then
+      UpdateMode()
+      this.modeTick = GetTime() + .25
+    end
+
+    UpdateTick()
+
     if this.target then
       this.start, this.max = GetTime(), this.target
       this.target = nil
