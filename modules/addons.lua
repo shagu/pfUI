@@ -1,5 +1,53 @@
 pfUI:RegisterModule("addons", "vanilla:tbc", function ()
   local rawborder, border = GetBorderSize()
+  local game_menu_updater
+
+  local function SkinGameMenuButton(button)
+    if not button then return end
+
+    StripTextures(button, true)
+    SkinButton(button)
+
+    local text = button.GetFontString and button:GetFontString()
+    if text then
+      text:SetTextColor(1, 1, 1, 1)
+      text:SetFont(pfUI.font_default, C.global.font_size, "OUTLINE")
+      text:ClearAllPoints()
+      text:SetPoint("CENTER", button, "CENTER", 0, 0)
+    end
+  end
+
+  local function SkinGameMenu()
+    if not GameMenuFrame then return end
+
+    StripTextures(GameMenuFrame, true)
+    CreateBackdrop(GameMenuFrame, nil, true, .75)
+    CreateBackdropShadow(GameMenuFrame)
+
+    local title = GetNoNameObject(GameMenuFrame, "FontString", "ARTWORK", MAIN_MENU)
+    if title then
+      title:SetTextColor(1, 1, 1, 1)
+      title:SetFont(pfUI.font_default, C.global.font_size + 2, "OUTLINE")
+      title:ClearAllPoints()
+      title:SetPoint("TOP", GameMenuFrame, "TOP", 0, 16)
+    end
+
+    for _, child in pairs({ GameMenuFrame:GetChildren() }) do
+      if child.GetObjectType and child:GetObjectType() == "Button" then
+        SkinGameMenuButton(child)
+      end
+    end
+  end
+
+  local function QueueGameMenuSkin()
+    SkinGameMenu()
+
+    if game_menu_updater then
+      game_menu_updater.count = nil
+      game_menu_updater.tick = nil
+      game_menu_updater:Show()
+    end
+  end
 
   -- add main menu button
   local pfUIAddonButton
@@ -19,6 +67,7 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
     end
   end
   SkinButton(pfUIAddonButton)
+  SkinGameMenuButton(pfUIAddonButton)
 
   -- addon window
   pfUI.addons = CreateFrame("Frame", "pfAddons", UIParent)
@@ -38,6 +87,26 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
     pfUI.addons:Show()
     HideUIPanel(GameMenuFrame)
   end)
+
+  game_menu_updater = CreateFrame("Frame", nil, GameMenuFrame)
+  game_menu_updater:Hide()
+  game_menu_updater:SetScript("OnUpdate", function()
+    if this.tick and this.tick > GetTime() then return end
+    this.tick = GetTime() + .05
+    this.count = (this.count or 0) + 1
+
+    if pfUI.UpdateGameMenuLayout then pfUI:UpdateGameMenuLayout() end
+    SkinGameMenu()
+
+    if this.count >= 5 then
+      this.count = nil
+      this.tick = nil
+      this:Hide()
+    end
+  end)
+
+  QueueGameMenuSkin()
+  HookScript(GameMenuFrame, "OnShow", QueueGameMenuSkin)
 
   CreateBackdrop(pfUI.addons, nil, true, .75)
   CreateBackdropShadow(pfUI.addons)
