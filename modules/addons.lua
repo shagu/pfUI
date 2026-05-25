@@ -2,21 +2,23 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
   local rawborder, border = GetBorderSize()
 
   -- add main menu button
-  local pfUIAddonButton = CreateFrame("Button", "GameMenuButtonPFUIAddOns", GameMenuFrame, "GameMenuButtonTemplate")
-  pfUIAddonButton:SetPoint("TOP", 0, -32)
-  pfUIAddonButton:SetText(T["AddOns"])
-  pfUIAddonButton:SetScript("OnClick", function()
-    pfUI.addons:Show()
-    HideUIPanel(GameMenuFrame)
-  end)
-  SkinButton(pfUIAddonButton)
-  GameMenuFrame:SetHeight(GameMenuFrame:GetHeight()+22)
-  if pfUI.UpdateGameMenuLayout then
-    pfUI:UpdateGameMenuLayout()
+  local pfUIAddonButton
+  if GameMenuButtonAddOns then
+    pfUIAddonButton = GameMenuButtonAddOns
   else
-    local point, relativeTo, relativePoint, xOffset, yOffset = GameMenuButtonOptions:GetPoint()
-    GameMenuButtonOptions:SetPoint(point, relativeTo, relativePoint, xOffset, yOffset - 22)
+    pfUIAddonButton = CreateFrame("Button", "GameMenuButtonPFUIAddOns", GameMenuFrame, "GameMenuButtonTemplate")
+    pfUIAddonButton:SetPoint("TOP", 0, -32)
+    pfUIAddonButton:SetText(T["AddOns"])
+    GameMenuFrame:SetHeight(GameMenuFrame:GetHeight()+22)
+
+    if pfUI.UpdateGameMenuLayout then
+      pfUI:UpdateGameMenuLayout()
+    else
+      local point, relativeTo, relativePoint, xOffset, yOffset = GameMenuButtonOptions:GetPoint()
+      GameMenuButtonOptions:SetPoint(point, relativeTo, relativePoint, xOffset, yOffset - 22)
+    end
   end
+  SkinButton(pfUIAddonButton)
 
   -- addon window
   pfUI.addons = CreateFrame("Frame", "pfAddons", UIParent)
@@ -31,6 +33,11 @@ pfUI:RegisterModule("addons", "vanilla:tbc", function ()
   pfUI.addons:SetScript("OnDragStart", function() this:StartMoving() end)
   pfUI.addons:SetScript("OnDragStop", function() this:StopMovingOrSizing() end)
   pfUI.addons:Hide()
+
+  pfUIAddonButton:SetScript("OnClick", function()
+    pfUI.addons:Show()
+    HideUIPanel(GameMenuFrame)
+  end)
 
   CreateBackdrop(pfUI.addons, nil, true, .75)
   CreateBackdropShadow(pfUI.addons)
