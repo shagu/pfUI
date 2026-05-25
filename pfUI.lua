@@ -326,13 +326,25 @@ function pfUI:RegisterSkin(name, a2, a3)
 end
 
 function pfUI:LoadModule(m)
+  if not pfUI.module[m] then return end
+
   setfenv(pfUI.module[m], pfUI:GetEnvironment())
-  pfUI.module[m]()
+
+  local success, err = pcall(pfUI.module[m])
+  if not success and DEFAULT_CHAT_FRAME then
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|cffffffffUI: failed to load module " .. tostring(m) .. ": " .. tostring(err), 1, .25, .25)
+  end
 end
 
 function pfUI:LoadSkin(s)
+  if not pfUI.skin[s] then return end
+
   setfenv(pfUI.skin[s], pfUI:GetEnvironment())
-  pfUI.skin[s]()
+
+  local success, err = pcall(pfUI.skin[s])
+  if not success and DEFAULT_CHAT_FRAME then
+    DEFAULT_CHAT_FRAME:AddMessage("|cff33ffccpf|cffffffffUI: failed to load skin " .. tostring(s) .. ": " .. tostring(err), 1, .25, .25)
+  end
 end
 
 pfUI:SetScript("OnEvent", function()
@@ -364,14 +376,14 @@ pfUI:SetScript("OnEvent", function()
     pfUI:UpdateFonts()
 
     -- load modules
-    for _, m in pairs(this.modules) do
+    for _, m in ipairs(this.modules) do
       if not ( pfUI_config["disabled"] and pfUI_config["disabled"][m]  == "1" ) then
         pfUI:LoadModule(m)
       end
     end
 
     -- load skins
-    for _, s in pairs(this.skins) do
+    for _, s in ipairs(this.skins) do
       if not ( pfUI_config["disabled"] and pfUI_config["disabled"]["skin_" .. s]  == "1" ) then
         pfUI:LoadSkin(s)
       end
